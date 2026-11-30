@@ -4,6 +4,27 @@ All notable changes to the OC Lock protocol and reference SDK.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added — 2026-11-30
+
+- **§3.5, §4.3 step 2, §4.4 step 1, the key holder (optional).** A reader
+  MAY judge an address's binds under OC Attest `KEY-HOLDER.md` 1.0-draft-14 §8, a
+  proposal, reading the address's key-holder records from the relays it
+  queries for its device records, to the same read floor. A bind carries no
+  evidence of when it was signed, so every bind of the address gets one
+  verdict. Refused: no bind is live and a sender reports the new
+  `E_KEY_HOLDER_REFUSED`. Unread: no bind is live yet and a sender reports
+  the new `E_KEY_HOLDER_UNREAD`, never a refusal. A revocation is not
+  judged: it only ends what its signer granted. The same judgement of an
+  envelope's sender leaves the envelope readable and its sender
+  unauthenticated, and a payment relay accepts no sign-in it refuses or
+  leaves unread. A reader that skips the step MUST NOT report a key holder
+  as checked, and it becomes a MUST at this spec's next major. Additive: no
+  result a reader gave before changes. §3.3, §6, §7.2, §10 and SECURITY say
+  the same. Vectors `device-binding/k01-key-holder.json` and
+  `v05-sender-key-holder.json`.
+
 ## [2.6.0] — 2026-11-23 — a record carries the bytes its binding_sig covers
 
 **Minor release. No envelope, statement or canonicalization change.**

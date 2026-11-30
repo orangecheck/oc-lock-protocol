@@ -4,7 +4,7 @@ Fixed inputs, fixed intermediate byte strings, fixed outputs. Any conforming OC 
 
 ## Structure
 
-Each envelope vector (`v01`–`v04`) is an independent `.json` file:
+Each envelope vector (`v01`–`v05`) is an independent `.json` file:
 
 ```json
 {
@@ -34,6 +34,7 @@ Given a vector, a compliant implementation MUST:
 1. Open `expected.envelope` with each recipient's `device_sk` (§4.3 steps 3–7) and recover `inputs.plaintext`. The AAD is §5's draft hash, final LF included.
 2. Compute `id` as the SHA-256 of the canonical envelope (§5) with `id` and `sig.value` set to `""`, final LF included, and get `expected.envelope.id`.
 3. Find `sig.value` equal to `inputs.expected_sig_value`. It is not a signature, so these vectors check no sender signature (§4.3 step 2).
+4. For `v05`, when it checks key holders (§3.5, §4.3 step 2), with the signature check stubbed as passing, open the envelope for each case in `key_holder_check.cases` and present `from.address` as the authenticated sender exactly when the case's `sender_authenticated` is true.
 
 If any of these diverge, the implementation is non-conformant. Typical bugs:
 
@@ -54,6 +55,7 @@ The `@orangecheck/lock-core` suite in `oc-packages/lock-core/` loads this direct
 | `v02-multi-recipient.json` | Three recipients, tests `device_id` ordering |
 | `v03-with-expiry.json` | `expires_at` present |
 | `v04-with-hint.json` | `hint` field |
+| `v05-sender-key-holder.json` | `v01`'s envelope with its sender judged under the key-holder step (§4.3 step 2): it opens whatever the verdict, and only an accepted sender is authenticated |
 
 ## Device-binding vectors
 
@@ -69,6 +71,7 @@ The `@orangecheck/lock-core` suite in `oc-packages/lock-core/` loads this direct
 | `device-binding/s01-signed-without-final-lf.json` | The `b01` bind and the `r01` revocation with a `binding_sig` over their statements without the final LF (§3.3), and five records signed over other texts, with the binds left live in eight combinations |
 | `device-binding/s02-content-without-final-lf.json` | The `b01` bind and the `r01` revocation written as the bytes their `binding_sig` covers, the statement without its final LF (§3.3), the same records signed over the statement with it, and the `b01` bind under content with a second LF, with the binds left live in seven combinations |
 | `device-binding/s03-bip137-binding-sig.json` | The `b01` bind and the `r01` revocation with a legacy BIP-137 `binding_sig` (§3.3), over the statement and over it without its final LF, a bind whose BIP-137 signature has a high S, two BIP-137 signatures that do not verify, and the `b01` bind's BIP-322 simple signature with a high S, with the binds left live in eight combinations |
+| `device-binding/k01-key-holder.json` | The `b01` bind and the `r01` records judged under §3.5's key-holder step: refused, no bind is live; unread, none is live yet; accepted, the dates decide as before, with the binds left live and what a sender does in seven cases |
 
 For `b01`, given `inputs`, a compliant implementation MUST derive `device_pk` and `nostr_pk`, build `statement` byte for byte (every line LF-terminated, the last one too), compute `event_id`, and verify `binding_sig` over `statement` for `address`. It MUST reject the same `content`, tags and `binding_sig` under `reject.other_pubkey`.
 
@@ -85,5 +88,7 @@ For `s01`, a compliant implementation MUST compute each `event_id` and verify ea
 For `s02`, a compliant implementation MUST compute each `event_id` and verify each `binding_sig` over its `signed` text for `address`. Every `expected` record's `content` other than `b01`'s and `r01`'s is its statement without the final LF, and its `binding_sig` covers that content: it MUST accept each. It MUST discard each `reject` record: two whose `binding_sig` covers their content with a final LF added, and `bind_content_second_lf`, whose content is the statement with a second LF and whose `binding_sig` is `b01`'s, over the statement. A reader tries the content without its final LF only when the content ends in exactly one LF. Given each case's records, judged at `reader_time`, it MUST leave live exactly the binds the case lists. `generate-s02.mjs` rebuilds `s02` byte for byte.
 
 For `s03`, a compliant implementation MUST compute each `event_id` and verify each `binding_sig` over its `signed` text for `address`. Every `binding_sig` but `reject.bind_bip322_high_s`'s is 65 bytes, a legacy BIP-137 signature, which it MUST check as OC Attest SPEC §4 does, ignoring the header's address type and accepting a high S. It MUST accept each `expected` record and discard each `reject` record, `bind_bip322_high_s` among them: its BIP-322 simple signature has a high S, which §4 refuses. Given each case's records, judged at `reader_time`, it MUST leave live exactly the binds the case lists. `generate-s03.mjs` rebuilds `s03` byte for byte.
+
+For `k01`, a compliant implementation that checks key holders MUST, given each case's records and verdict, leave live exactly the binds in `live` and do what `sender` says: seal, or refuse with `error_code`. `live_by_dates` is what §3.5's dates alone leave live, and what a reader that skips the step seals to. Judging needs the address's key-holder records, so each case supplies the verdict OC Attest `KEY-HOLDER.md` §8 gives; `keys_vector` (with `keys_case`) names the vector in oc-packages `keys/test-vectors/keys-v1.json` whose records give it. An unread key holder is `E_KEY_HOLDER_UNREAD`, never a refusal.
 
 The Bitcoin key is BIP-322's own published test vector key: public, and never for real use. An event signature is not given, because BIP-340 signing takes fresh randomness; check the id and verify any signature you make.

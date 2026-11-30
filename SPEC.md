@@ -93,7 +93,7 @@ event.pubkey  = ephemeral_nostr_pubkey   // see §3.4
 event.created_at = unix_seconds
 ```
 
-**What `binding_sig` covers.** A publisher MUST write as `event.content` exactly the bytes its `binding_sig` covers: the statement, or the statement without its final LF when the wallet trimmed the text before signing it (OC Attest SPEC §4.1). A reader MUST NOT refuse a record because its content lacks the final LF. Dropping it changes no line of the statement, so the reader reads every field from `event.content` either way. A reader MUST accept a `binding_sig` that verifies for the signed address over `event.content`, or, when `event.content` ends in exactly one LF, over `event.content` without it, and MUST NOT accept one over any other text. So a record whose content keeps a final LF its signature does not cover still verifies, and one whose signature covers a final LF its content lacks does not, nor does one whose content ends in a second LF its signature does not cover. This holds for binds and revocations alike (§3.5, vectors `s01`, `s02`).
+**What `binding_sig` covers.** A publisher MUST write as `event.content` exactly the bytes its `binding_sig` covers: the statement, or the statement without its final LF when the wallet trimmed the text before signing it (OC Attest SPEC §4.1). A reader MUST NOT refuse a record because its content lacks the final LF. Dropping it changes no line of the statement, so the reader reads every field from `event.content` either way. A reader MUST accept a `binding_sig` that verifies for the signed address over `event.content`, or, when `event.content` ends in exactly one LF, over `event.content` without it, and MUST NOT accept one over any other text. So a record whose content keeps a final LF its signature does not cover still verifies, and one whose signature covers a final LF its content lacks does not, nor does one whose content ends in a second LF its signature does not cover. This holds for binds and revocations alike (§3.5, vectors `s01`, `s02`). A bind whose `binding_sig` is accepted here can still be held back by §3.5's key-holder step, when the reader applies it; a revocation never is.
 
 **Which signatures verify.** A reader checks a `binding_sig` as OC Attest 2.2.0 SPEC §4 checks a signature: its bytes decide its scheme. Exactly 65 bytes is a legacy BIP-137 signature, which verifies when the key it recovers derives the signed address, whatever its header's address-type flag says; anything else is BIP-322 simple. So a wallet that signs only the legacy form can bind and revoke a device (vector `s03`).
 
@@ -142,7 +142,15 @@ revocation_statement := "oc-lock:device-revoke:v2\n"
 
 The times are the signed `created_at` and `revoked_at`, compared as instants. `event.created_at` is set by whoever publishes the event and orders nothing here. A revocation statement signs no `created_at`. One that verifies but has no `revoked_at` line, or one that does not read as an instant, bounds nothing: it retires every bind of its `(A, D)`, whatever that bind's `created_at`, a later one included (vector `r03`). `event.created_at` does not stand in for the missing time, since anyone who republishes the event can set it. A revoker MUST sign a `revoked_at` (below); the remedy for an undated revocation is a new `device_id`, as for one dated in the future (LIFECYCLE §1.1). A revocation whose `binding_sig` is empty or does not verify for `A` retires nothing. Published under the device's own Nostr key, it still replaces that key's earlier record at the relays that take it (NIP-33). That is relay behavior: every other relay keeps serving the bind.
 
-Conforming senders MUST seal only to live binds. When no bind for `A` is live, the sender MUST NOT seal, and reports `E_REVOKED`.
+**The key holder (optional, 2.7.0).** A reader MAY judge the binds of `A` under OC Attest [KEY-HOLDER.md](https://github.com/orangecheck/oc-attest-protocol/blob/main/KEY-HOLDER.md) 1.0-draft-14 §8 (a proposal), the rule for an address whose identity key orangecheck may hold. It reads `A`'s key-holder records (KEY-HOLDER §9) from the relays it queries for `A`'s device records, paged and counted as below, to the same read floor, and judges each bind's `binding_sig` for `A` with no evidence: a bind's signed `created_at` is the binder's own claim. With no evidence every bind of `A` gets the same verdict:
+
+- **Refused.** No bind of `A` is live. A sender MUST NOT seal, and reports `E_KEY_HOLDER_REFUSED`.
+- **Unread** (short of the read floor, a relay cut off, or any other case KEY-HOLDER §8 reads as unread). No bind of `A` is live yet. A sender MUST NOT seal, and reports `E_KEY_HOLDER_UNREAD`, never `E_KEY_HOLDER_REFUSED`.
+- **Accepted**, or no record (plain Bitcoin). The rules above decide which binds are live.
+
+A revocation is not judged. It only ends what its signer granted, so it retires binds whoever held the key when it was signed. A reader that skips this step MUST NOT report a bind's key holder as checked. From the next major version of this spec, the step is a MUST.
+
+Conforming senders MUST seal only to live binds. When no bind for `A` is live, the sender MUST NOT seal, and reports `E_REVOKED`, or the key-holder step's code when that step left no bind live.
 
 **A cut-off read is not an answer.** Anyone can publish under `"oc-lock:device:" || A`, and a relay answers a query newest first, up to a cap of its own, so records dated after a revocation can push it out of an answer that still ends in EOSE. A reader MUST page each relay's answer for `A` with `until` until a page comes back shorter than the `limit` it asked for. A relay whose read stopped at a full page (one that added no record, or the reader's own page bound), or that stopped answering, has not answered: the reader MUST NOT count it among the read floor of complete answers (the number of relays queried, less the write quorum of 2 of §3.3, plus one, and never fewer than one: four of five) it requires before the absence of a revocation counts, and while any of the relays queried was cut off the absence does not count at all: the result is unchecked, never "no revocation". A sender left without the read floor of complete answers, or with any relay cut off, MUST NOT seal, and reports `E_RELAY_UNREACHABLE`.
 
@@ -222,7 +230,7 @@ Given a `payload` (bytes) and one or more recipient device records:
 Given an envelope and a local `(device_id, device_sk)` pair:
 
 1. Recompute `id` from the envelope and compare to `envelope.id`. Reject on mismatch.
-2. Reject unless `sig.pubkey` equals `from.address`. Verify `sig.value` against `id` using BIP-322 and `sig.pubkey`. Reject on failure. (Clients MAY skip sender verification for sender == self.) A client that skips verification, or opens an envelope whose `sig.value` is empty, MUST NOT present `from.address` as the authenticated sender, and MUST NOT treat `from.address` equal to its own address as proof that it sent the envelope.
+2. Reject unless `sig.pubkey` equals `from.address`. Verify `sig.value` against `id` using BIP-322 and `sig.pubkey`. Reject on failure. (Clients MAY skip sender verification for sender == self.) A client that skips verification, or opens an envelope whose `sig.value` is empty, MUST NOT present `from.address` as the authenticated sender, and MUST NOT treat `from.address` equal to its own address as proof that it sent the envelope. A client that applies §3.5's key-holder step judges `sig.value` for `from.address` the same way, with no evidence. When that step refuses it, or the key holder is unread, the envelope still opens, and the client MUST NOT present `from.address` as the authenticated sender.
 3. Find a recipient entry matching your local `device_id`. If none, this vault is not for you — reject.
 4. `shared = X25519(device_sk, eph_pk)`.
 5. `kek = HKDF-SHA256(ikm=shared, salt=nonce_ct, info="oc-lock/v2/kek:" || device_id, L=32)`.
@@ -255,7 +263,7 @@ Payment mode replaces step 4 in §4.2 with a single "recipient" that is the **re
 
 The relay holds the content key wrapped for its own device key. A recipient unsealing a payment-mode vault performs:
 
-1. Authenticate to the relay using OC sign-in (OrangeCheck challenge-response over the recipient's Bitcoin address).
+1. Authenticate to the relay using OC sign-in (OrangeCheck challenge-response over the recipient's Bitcoin address). A relay that applies §3.5's key-holder step judges the sign-in's signature under OC Attest KEY-HOLDER.md §8, with `live` when it read the address's key-holder records before it issued the challenge, and accepts no sign-in that step refuses or leaves unread.
 2. Request release: `POST /release { envelope_id, unlock_address, tx_proof }` where `tx_proof` identifies a confirmed Bitcoin transaction paying `payment.amount_sats` to `payment.address` with at least `payment.confirmations` confirmations.
 3. Relay verifies via a Bitcoin block explorer that the tx exists, has the required amount and confirmations, and is spent from `unlock_address` (if vault requires address binding).
 4. Relay unwraps `content_key` using its own `device_sk`, re-wraps it for the recipient's **authenticated** device (fetched from Nostr), and returns the new `recipients[]` entry.
@@ -315,6 +323,8 @@ Client errors MUST use these codes. Users see short human-readable messages; log
 | `E_REVOKED` | No device record for the recipient's address is live: a verified revocation retired each one (§3.5). |
 | `E_PAYMENT_UNMET` | Relay could not verify required payment. |
 | `E_RELAY_UNREACHABLE` | Too few relays answered in full, or one was cut off (§3.5). |
+| `E_KEY_HOLDER_REFUSED` _(2.7.0)_ | OC Attest KEY-HOLDER.md §8 refuses the recipient address's binds, so none is live (§3.5). |
+| `E_KEY_HOLDER_UNREAD` _(2.7.0)_ | The recipient address's key holder could not be read, so no bind is live yet (§3.5). Never a refusal: read again. |
 | `E_BLOCK_UNMET` | (OC Chat) Seal release requested before `unlock_block + confirmations`. |
 | `E_BEACON_UNAVAILABLE` | (OC Chat) Seal beacon did not respond. |
 | `E_NO_POSTAGE` | (OC Chat) `pay-to-reach` message from a non-contact lacked valid postage. |
@@ -334,6 +344,7 @@ Client errors MUST use these codes. Users see short human-readable messages; log
 - **Order / freshness**: Envelopes include `created_at` but are not ordered. Use OrangeCheck challenge-response for freshness-critical flows.
 - **Delivery**: The protocol does not ship vaults. Use any transport (URL, email, Nostr, dead drop).
 - **Metadata privacy**: `from.address`, `recipients[*].address`, `hint`, and `payment.address` are plaintext. A sender who wants metadata privacy MUST redact these and rely on out-of-band addressing.
+- **Who held the key when a device was bound**: a bind carries no evidence of when it was signed, so §3.5's key-holder step judges it as its address stands now. A bind made while orangecheck held the address's key stays live after the takeover until it is revoked. That key signs nothing but its own binding, so such a bind is misconduct, the residual OC Attest KEY-HOLDER.md §10 names.
 
 ### 7.3 Trust assumptions
 
@@ -391,6 +402,7 @@ A client is OC Lock v2 compliant if and only if:
 - [ ] Seals only to live binds: applies every revocation whose BIP-322 signature verifies, from any relay and any Nostr key, whatever its tags, by signed timestamps, retiring every bind of the device for one that signs no readable `revoked_at`, and treats a bind dated ahead of its clock as not live yet (§3.5)
 - [ ] Dates a revocation it signs no earlier than its clock and the latest `created_at` among that device's binds (§3.5)
 - [ ] Files a revocation it publishes under the §3.3 `d` tag: a self-revocation under the device's own key, a revocation of another device under a fresh key, never under a key that carries another live bind of the address (§3.5)
+- [ ] When it checks key holders, holds back every bind of an address KEY-HOLDER §8 refuses (`E_KEY_HOLDER_REFUSED`) or could not read (`E_KEY_HOLDER_UNREAD`), never judges a revocation, and presents no refused or unread sender as authenticated (§3.5, §4.3)
 - [ ] Enforces `expires_at` when present
 - [ ] Emits error codes per §6
 
