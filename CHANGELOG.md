@@ -6,11 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.7.0] — 2026-12-02 — the key holder
+
+**Minor release. No envelope, statement or canonicalization change.** A reader that does not check key holders gives the same result as 2.6.0.
+
 ### Added — 2026-11-30
 
 - **§3.5, §4.3 step 2, §4.4 step 1, the key holder (optional).** A reader
-  MAY judge an address's binds under OC Attest `KEY-HOLDER.md` 1.0-draft-14 §8, a
-  proposal, reading the address's key-holder records from the relays it
+  MAY judge an address's binds under OC Attest `KEY-HOLDER.md` 1.0 §8, reading
+  the address's key-holder records from the relays it
   queries for its device records, to the same read floor. A bind carries no
   evidence of when it was signed, so every bind of the address gets one
   verdict. Refused: no bind is live and a sender reports the new

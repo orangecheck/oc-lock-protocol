@@ -1,7 +1,7 @@
-# OC Lock Protocol v2.6 — Specification
+# OC Lock Protocol v2.7 — Specification
 
 **Status:** Stable
-**Version:** 2.6.0 (2026-11-23). 2.0.0 was published 2026-04.
+**Version:** 2.7.0 (2026-12-02). 2.0.0 was published 2026-04.
 **Supersedes:** LOCK Protocol v1.0 (adaptor signature) and v1.1 (Proof-of-Access)
 
 ---
@@ -142,7 +142,7 @@ revocation_statement := "oc-lock:device-revoke:v2\n"
 
 The times are the signed `created_at` and `revoked_at`, compared as instants. `event.created_at` is set by whoever publishes the event and orders nothing here. A revocation statement signs no `created_at`. One that verifies but has no `revoked_at` line, or one that does not read as an instant, bounds nothing: it retires every bind of its `(A, D)`, whatever that bind's `created_at`, a later one included (vector `r03`). `event.created_at` does not stand in for the missing time, since anyone who republishes the event can set it. A revoker MUST sign a `revoked_at` (below); the remedy for an undated revocation is a new `device_id`, as for one dated in the future (LIFECYCLE §1.1). A revocation whose `binding_sig` is empty or does not verify for `A` retires nothing. Published under the device's own Nostr key, it still replaces that key's earlier record at the relays that take it (NIP-33). That is relay behavior: every other relay keeps serving the bind.
 
-**The key holder (optional, 2.7.0).** A reader MAY judge the binds of `A` under OC Attest [KEY-HOLDER.md](https://github.com/orangecheck/oc-attest-protocol/blob/main/KEY-HOLDER.md) 1.0-draft-14 §8 (a proposal), the rule for an address whose identity key orangecheck may hold. It reads `A`'s key-holder records (KEY-HOLDER §9) from the relays it queries for `A`'s device records, paged and counted as below, to the same read floor, and judges each bind's `binding_sig` for `A` with no evidence: a bind's signed `created_at` is the binder's own claim. With no evidence every bind of `A` gets the same verdict:
+**The key holder (optional, 2.7.0).** A reader MAY judge the binds of `A` under OC Attest [KEY-HOLDER.md](https://github.com/orangecheck/oc-attest-protocol/blob/main/KEY-HOLDER.md) 1.0 §8, the rule for an address whose identity key orangecheck may hold. It reads `A`'s key-holder records (KEY-HOLDER §9) from the relays it queries for `A`'s device records, paged and counted as below, to the same read floor, and judges each bind's `binding_sig` for `A` with no evidence: a bind's signed `created_at` is the binder's own claim. With no evidence every bind of `A` gets the same verdict:
 
 - **Refused.** No bind of `A` is live. A sender MUST NOT seal, and reports `E_KEY_HOLDER_REFUSED`.
 - **Unread** (short of the read floor, a relay cut off, or any other case KEY-HOLDER §8 reads as unread). No bind of `A` is live yet. A sender MUST NOT seal, and reports `E_KEY_HOLDER_UNREAD`, never `E_KEY_HOLDER_REFUSED`.
