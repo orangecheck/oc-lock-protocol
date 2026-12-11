@@ -380,7 +380,7 @@ Test vectors are published as JSON files under [`test-vectors/`](./test-vectors/
 
 [`test-vectors/README.md`](./test-vectors/README.md) states what a conforming implementation MUST get from each file.
 
-Conforming clients MUST produce byte-for-byte identical envelopes when given the same inputs. Canonicalization determinism is a compliance requirement.
+Conforming clients MUST produce byte-for-byte identical canonical bytes (§5), and so the same `id` and `envelope_id_draft`, from the same envelope fields. Canonicalization determinism is a compliance requirement. Sealing draws a fresh `content_key`, `nonce_ct`, ephemeral key and `nonce_kek` (§4.2), and the vectors fix none of them, so two seals of the same plaintext differ and no vector reproduces a seal. A sealer is tested by opening what it seals with each recipient's `device_sk` and recomputing its `id`; the vectors test the opener and the canonical form.
 
 ## 9. Versioning
 

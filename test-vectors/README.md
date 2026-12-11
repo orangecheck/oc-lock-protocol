@@ -1,6 +1,8 @@
 # OC Lock test vectors
 
-Fixed inputs, fixed intermediate byte strings, fixed outputs. Any conforming OC Lock v2 implementation MUST produce byte-identical results for these vectors. If you're implementing OC Lock in a new language, these are the ground truth.
+Fixed inputs, fixed intermediate byte strings, fixed outputs. Any conforming OC Lock v2 implementation MUST get these outputs from these inputs, byte for byte. If you're implementing OC Lock in a new language, these are the ground truth.
+
+An envelope vector fixes a sealed envelope and the keys that open it, not the random values a sealer draws (SPEC §4.2: `content_key`, `nonce_ct`, each ephemeral key and `nonce_kek`). No vector reproduces a seal, and none needs to: two seals of the same plaintext differ. Test a sealer by opening what it seals with each recipient's `device_sk` and recomputing its `id` (steps 1 and 2 below).
 
 ## Structure
 

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed — 2026-12-11
 
+- **§8, what the vectors fix**: the byte-for-byte MUST names what its next sentence calls canonicalization determinism: the same canonical bytes (§5), and so the same `id` and `envelope_id_draft`, from the same envelope fields. Sealing draws random values (§4.2) that no vector fixes, so no vector reproduces a seal; §8 and `test-vectors/README.md` now say a sealer is tested by opening what it seals and recomputing its `id`. No vector changes. Clarification; nothing a client MUST do changes.
 - **§8, test vectors**: names this repository's `test-vectors/` directory, what its envelope and device-binding files hold, and its README as the statement of what each file checks. Non-normative; nothing a client MUST do changes.
 
 ### Changed — 2026-12-09
