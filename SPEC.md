@@ -373,11 +373,12 @@ A verifier that accepts an envelope sealed by an OC Agent under a `lock:seal` or
 
 ## 8. Test vectors
 
-Test vectors are published as JSON files under `packages/core/test/vectors/` in the companion repository. Each vector includes:
+Test vectors are published as JSON files under [`test-vectors/`](./test-vectors/) in this repository:
 
-- Inputs: `payload`, `sender_sk`, `recipient_sk`, `nonce_ct`, ephemeral randomness
-- Intermediates: `shared`, `kek`, `content_key`
-- Outputs: canonical envelope bytes, `id`, `sig.value`
+- `v01`–`v05`: a sealed envelope, each recipient's `device_sk`, the plaintext it opens to, and the expected `id` and `sig.value`; `v05` adds key-holder cases (§3.5, §4.3 step 2)
+- `device-binding/`: device records (§3), with the statements, keys, event ids and live binds a reader derives from them
+
+[`test-vectors/README.md`](./test-vectors/README.md) states what a conforming implementation MUST get from each file.
 
 Conforming clients MUST produce byte-for-byte identical envelopes when given the same inputs. Canonicalization determinism is a compliance requirement.
 
