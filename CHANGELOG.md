@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed — 2026-12-18
+
+- **§3.5, the key holder's read floor**: a reader that checks key holders reads `A`'s key-holder records to the read floor of OC Attest `KEY-HOLDER.md` §7, no longer the device records' floor. Key records carry a write quorum of their own, three (`KEY-HOLDER.md` 1.1.0 §9), so that floor is three of five. Device records, binds and revocations keep §3.3's write quorum of 2 and §3.5's floor of four of five. §4.3 step 2 and §4.4's relay sign-in apply §3.5's key-holder step, so they read to the new floor too. No canonical-byte, id, signature or vector change.
+
 ### Changed — 2026-12-11
 
 - **§8, what the vectors fix**: the byte-for-byte MUST names what its next sentence calls canonicalization determinism: the same canonical bytes (§5), and so the same `id` and `envelope_id_draft`, from the same envelope fields. Sealing draws random values (§4.2) that no vector fixes, so no vector reproduces a seal; §8 and `test-vectors/README.md` now say a sealer is tested by opening what it seals and recomputing its `id`. No vector changes. Clarification; nothing a client MUST do changes.
