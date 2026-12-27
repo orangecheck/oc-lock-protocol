@@ -273,7 +273,7 @@ The relay is a trust anchor. Clients MUST display the relay URL and identity pro
 
 ### 4.5 Chat and re-wrap mode (OC Chat)
 
-[OC Chat](https://github.com/orangecheck/oc-chat-protocol) is a **mode of OC Lock** that operates the envelope continuously over a thread. It adds two `kind` values — `"chat"` and `"chat-seal"` — and one normative change to id/AAD computation for those kinds.
+[OC Chat](https://github.com/orangecheck/oc-chat-protocol) is a **mode of OC Lock** that operates the envelope continuously over a thread. It adds three `kind` values. `"chat-channel"`, for public channel posts, ships with OC Chat's v1 channels (OC Chat §8.3). `"chat"` and `"chat-seal"` are the **upgrade target** for direct messages, and this section's one normative change to id/AAD computation applies to those two. **An OC Chat v0 direct message, what ships, uses neither:** it is an `"identity"` envelope with base addressing, and its seal timelocks a reveal secret to a drand round inside the ciphertext, so nothing re-wraps (OC Chat SPEC §2 v0 STATUS, §7.6). This section and §4.6 describe that upgrade target.
 
 **Recipient-exclusion rule (NORMATIVE).** For `kind ∈ {"chat", "chat-seal"}`, the `recipients[]` array is delivery routing, not content, and is excluded from both the AEAD AAD and the signed envelope id:
 
@@ -292,7 +292,7 @@ A `"chat-seal"` envelope carries a `seal` object parallel to `payment`:
           "confirmations": <int>, "cltv_outpoint": "<optional>" }
 ```
 
-The sender wraps `content_key` to a **named beacon** device; the beacon releases it (re-wrap, §4.5) only after the Bitcoin chain reaches `unlock_block + confirmations`. For `anchor="beacon"` this is **beacon-enforced policy, not Bitcoin consensus** — a colluding beacon threshold can release early, and beacon disappearance permanently bricks the seal. Implementations MUST NOT describe a v0 beacon seal as "trustless". `anchor="cltv"` (reserved) is the consensus-enforced upgrade path — spending a `CHECKLOCKTIMEVERIFY`-encumbered output reveals the key in its witness — structurally pre-wired via `cltv_outpoint` and not shipped in v0. Full detail and the honest trust posture: `oc-chat-protocol` SPEC §7 + SECURITY.md.
+The sender wraps `content_key` to a **named beacon** device; the beacon releases it (re-wrap, §4.5) only after the Bitcoin chain reaches `unlock_block + confirmations`. For `anchor="beacon"` this is **beacon-enforced policy, not Bitcoin consensus** — a colluding beacon threshold can release early, and beacon disappearance permanently bricks the seal. Implementations MUST NOT describe a beacon seal, or OC Chat v0's drand seal, as "trustless". `anchor="cltv"` (reserved) is the consensus-enforced upgrade path — spending a `CHECKLOCKTIMEVERIFY`-encumbered output reveals the key in its witness — structurally pre-wired via `cltv_outpoint` and not shipped in v0. Full detail and the honest trust posture: `oc-chat-protocol` SPEC §7 + SECURITY.md.
 
 ## 5. Canonicalization
 

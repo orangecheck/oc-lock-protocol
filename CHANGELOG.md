@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed — 2026-12-27
 
+- **§4.5 and §4.6 (OC Chat).** They name what they describe. OC Chat adds three kinds: `chat-channel` ships with v1 channels, and `chat` and `chat-seal` are the upgrade target for direct messages. An OC Chat v0 direct message is an `"identity"` envelope with base addressing whose seal timelocks to a drand round inside the ciphertext, so it re-wraps nothing. The no-"trustless" rule covers both seals. No wire change.
 - **PROTOCOL Flow 4; SECURITY's guarantees and compliance list; WHY principle 2.** The companion files say what the spec says: a self-vault has one `recipients[]` entry per live device (§3.6); the id leaves out `sig.value`, and a chat envelope's id leaves out `recipients[]` too (§4.5, §5); a client MAY skip sender verification only for its own envelopes (§4.3 step 2); the sender's wallet signs each envelope (§4.2 step 6); the checklist is §10. Non-normative.
 - **LIFECYCLE §1.2 (replacement) and §2 (compliance summary).** The notes say what §3.5, §4.5 and §5 say: the `id` empties `id` and `sig.value`, and for the chat kinds `recipients[]`, so a chat envelope can be re-wrapped under its id, and only what the id covers cannot be replaced; a revocation is dated no earlier than the revoker's clock and the binds it holds; a sender must not seal to a bind that is not live yet, which allows the skew §3.5 rule 4 names; reading a device's records again before reporting it revoked is a SHOULD. No envelope, id, signature or vector change.
 
