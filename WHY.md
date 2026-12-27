@@ -92,7 +92,7 @@ Not everything in v1 was wrong. The intellectual core is sound and v2 preserves 
 ## The design principles that survived
 
 1. **Bitcoin does one thing: proves control of an address.** Anything else should go to a different layer (Nostr for discovery, the web app for UX, X25519 for crypto).
-2. **One signing ceremony per device, forever.** Everything after first-run is zero-click.
+2. **One binding ceremony per device.** After first run, opening an envelope is zero-click; the sender's wallet signs each envelope's id (SPEC §4.2 step 6).
 3. **Standard, audited crypto only.** X25519, HKDF-SHA256, AES-256-GCM. All widely available in WebCrypto. No hand-rolled primitives.
 4. **Offline-verifiable.** Given the envelope, the sender's address, and the recipient's device record, anyone can verify authenticity without a server.
 5. **Escape hatches for commerce.** Payment mode exists. It requires a trusted relay. We named it instead of pretending it doesn't exist.

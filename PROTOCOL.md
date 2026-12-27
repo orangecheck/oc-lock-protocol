@@ -119,7 +119,7 @@ To abandon a device (laptop stolen): Bob's wallet signs a revocation of the lapt
 
 ## Flow 4 — Self-vault (password manager pattern)
 
-Alice can seal a vault to herself. Sender and recipient are both her Bitcoin address. The envelope's only `recipients[]` entry is her own device record. She can decrypt from any of her devices. This is the OC Lock equivalent of a password manager's master record, with no master password — the "password" is her Bitcoin wallet.
+Alice can seal a vault to herself. Sender and recipient are both her Bitcoin address. The envelope's `recipients[]` holds one entry for each of her live devices (SPEC §3.6), so she can decrypt it from any of them. This is the OC Lock equivalent of a password manager's master record, with no master password — the "password" is her Bitcoin wallet.
 
 ## What's different from LOCK v1.1
 
