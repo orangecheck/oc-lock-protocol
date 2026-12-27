@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed — 2026-12-27
+
+- **LIFECYCLE §1.2 (replacement) and §2 (compliance summary).** The notes say what §3.5, §4.5 and §5 say: the `id` empties `id` and `sig.value`, and for the chat kinds `recipients[]`, so a chat envelope can be re-wrapped under its id; a sender must not seal to a bind that is not live yet, which allows the skew §3.5 rule 4 names; reading a device's records again before reporting it revoked is a SHOULD. No envelope, id, signature or vector change.
+
 ### Changed — 2026-12-18
 
 - **§3.5, the key holder's read floor**: a reader that checks key holders reads `A`'s key-holder records to the read floor of OC Attest `KEY-HOLDER.md` §7, no longer the device records' floor. Key records carry a write quorum of their own, three (`KEY-HOLDER.md` 1.1.0 §9), so that floor is three of five. Device records, binds and revocations keep §3.3's write quorum of 2 and §3.5's floor of four of five. §4.3 step 2 and §4.4's relay sign-in apply §3.5's key-holder step, so they read to the new floor too. No canonical-byte, id, signature or vector change.

@@ -44,7 +44,7 @@ A recipient MAY hide a device record from a reference dashboard or publish a NIP
 
 #### Replacement
 
-Sealed envelopes are content-addressed by `id` (SHA-256 of the canonical envelope without `id` and without `sig`). Editing any byte produces a different `id` and a different envelope. Replacement is structurally impossible — a "new version" is just a different envelope.
+Sealed envelopes are content-addressed by `id`: the SHA-256 of the canonical envelope with `id` and `sig.value` set to `""` (`SPEC.md` §5), and, for the chat kinds, `recipients[]` emptied too (`SPEC.md` §4.5), so a holder MAY re-wrap a chat envelope's recipients and its `id` and signature stay valid. Editing any other byte produces a different `id` and a different envelope. Replacement is structurally impossible — a "new version" is just a different envelope.
 
 #### Revocation
 
@@ -74,5 +74,7 @@ Hide and NIP-09 deletion-request are particularly meaningless for sealed envelop
 | Honor per-device revocation: a revocation retires binds of its own `(address, device_id)` only, not the address's other devices. | Treat dashboard-local hide flags or NIP-09 deletion-request events as a substitute for `device_pk == "revoked"`. |
 | Refuse to act on a sealed envelope whose `expires_at` is past. | Pretend that revoking a device record retroactively unseals envelopes already addressed to it — those envelopes are still decipherable by anyone holding the matching `device_sk`. |
 | Order device records by their signed `created_at` and `revoked_at`. | Let a revocation without a valid BIP-322 signature retire a bind, or let `event.created_at` or relay replacement decide which bind is live. |
-| Treat a bind dated later than the reader's clock plus a skew allowance as not live yet, and date a revocation no earlier than the latest `created_at` among that device's binds (`SPEC.md` §3.5). | Seal to a bind before its signed `created_at`, or report a device revoked before reading its records again. |
+| Treat a bind dated later than the reader's clock plus a skew allowance as not live yet, and date a revocation no earlier than the latest `created_at` among that device's binds (`SPEC.md` §3.5). | Seal to a bind that is not live yet: one dated later than the sender's clock plus a skew allowance (`SPEC.md` §3.5 rule 4). |
 | File a revocation under the §3.3 `d` tag (`SPEC.md` §3.5). | Carry a revocation under a key that carries another live bind of the address. |
+
+A client that publishes a revocation SHOULD read the device's records again before it reports the device as revoked (`SPEC.md` §3.5).
