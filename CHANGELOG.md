@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed — 2026-12-27
 
-- **LIFECYCLE §1.2 (replacement) and §2 (compliance summary).** The notes say what §3.5, §4.5 and §5 say: the `id` empties `id` and `sig.value`, and for the chat kinds `recipients[]`, so a chat envelope can be re-wrapped under its id; a sender must not seal to a bind that is not live yet, which allows the skew §3.5 rule 4 names; reading a device's records again before reporting it revoked is a SHOULD. No envelope, id, signature or vector change.
+- **LIFECYCLE §1.2 (replacement) and §2 (compliance summary).** The notes say what §3.5, §4.5 and §5 say: the `id` empties `id` and `sig.value`, and for the chat kinds `recipients[]`, so a chat envelope can be re-wrapped under its id, and only what the id covers cannot be replaced; a revocation is dated no earlier than the revoker's clock or the binds it holds; a sender must not seal to a bind that is not live yet, which allows the skew §3.5 rule 4 names; reading a device's records again before reporting it revoked is a SHOULD. No envelope, id, signature or vector change.
 
 ### Changed — 2026-12-18
 
